@@ -1,0 +1,17 @@
+CREATE TABLE public.kitchen_profiles (id uuid PRIMARY KEY, name text NOT NULL DEFAULT '', calorie_goal integer NOT NULL DEFAULT 2000 CHECK(calorie_goal BETWEEN 800 AND 6000), ingredients text[] NOT NULL DEFAULT '{}', created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE public.kitchen_recipes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid, title text NOT NULL, description text NOT NULL, calories integer NOT NULL CHECK(calories BETWEEN 1 AND 5000), protein numeric NOT NULL DEFAULT 0, fat numeric NOT NULL DEFAULT 0, carbs numeric NOT NULL DEFAULT 0, minutes integer NOT NULL, difficulty text NOT NULL, ingredients text[] NOT NULL, steps text[] NOT NULL, image text NOT NULL DEFAULT '', saved boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX kitchen_recipes_owner_idx ON public.kitchen_recipes(owner_id,created_at DESC);
+CREATE TABLE public.kitchen_meals (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL, recipe_id uuid REFERENCES public.kitchen_recipes(id), title text NOT NULL, calories integer NOT NULL CHECK(calories BETWEEN 1 AND 5000), protein numeric NOT NULL DEFAULT 0, fat numeric NOT NULL DEFAULT 0, carbs numeric NOT NULL DEFAULT 0, meal_type text NOT NULL, eaten_on date NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX kitchen_meals_owner_date_idx ON public.kitchen_meals(owner_id,eaten_on);
+CREATE INDEX kitchen_meals_recipe_idx ON public.kitchen_meals(recipe_id);
+CREATE TABLE public.kitchen_shopping (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL, name text NOT NULL, checked boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX kitchen_shopping_owner_idx ON public.kitchen_shopping(owner_id,created_at);
+GRANT ALL ON public.kitchen_profiles,public.kitchen_recipes,public.kitchen_meals,public.kitchen_shopping TO service_role;
+ALTER TABLE public.kitchen_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kitchen_recipes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kitchen_meals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kitchen_shopping ENABLE ROW LEVEL SECURITY;
+INSERT INTO public.kitchen_recipes (title,description,calories,protein,fat,carbs,minutes,difficulty,ingredients,steps,image) VALUES
+('Тост с авокадо и яйцом','Хрустящий тост, нежный авокадо и яйцо. Идеальное начало дня.',340,16,21,25,15,'Простой',ARRAY['Хлеб цельнозерновой — 1 ломтик','Авокадо — ½ шт.','Яйцо — 1 шт.','Лимонный сок — 1 ч. л.'],ARRAY['Поджарьте хлеб на сухой сковороде.','Разомните авокадо с лимонным соком.','Приготовьте яйцо 3–4 минуты и выложите на тост.'],'toast'),
+('Боул с курицей и киноа','Сбалансированный обед со свежими овощами и сочной курицей.',480,38,16,46,25,'Средний',ARRAY['Куриное филе — 120 г','Киноа сухая — 50 г','Помидоры — 100 г','Огурец — 100 г','Оливковое масло — 1 ч. л.'],ARRAY['Промойте и отварите киноа 15 минут.','Обжарьте курицу до полной готовности, не менее 74 °C внутри.','Нарежьте овощи, соберите боул и добавьте масло.'],'bowl'),
+('Паста с томатами и базиликом','Знакомые ингредиенты. Немного итальянского настроения.',410,13,12,62,20,'Простой',ARRAY['Паста сухая — 80 г','Помидоры — 150 г','Базилик — 5 г','Оливковое масло — 1 ч. л.','Пармезан — 10 г'],ARRAY['Отварите пасту по инструкции на упаковке.','Потушите нарезанные томаты с маслом 8 минут.','Смешайте с пастой, добавьте базилик и пармезан.'],'pasta');

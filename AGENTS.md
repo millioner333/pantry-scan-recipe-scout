@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Kitchen architecture
+- Keep the four screens as real TanStack file routes and share the app shell through KitchenProvider in the root layout, so navigation and state stay consistent.
+- Store all personal kitchen data in Cloud, isolated by a server-generated owner UUID in an encrypted HttpOnly cookie; never accept an owner ID from a client. Admin queries must explicitly scope personal rows to that verified owner.
+- Keep app tables closed to direct anonymous/authenticated access; personal access goes through CSRF-protected server functions verifying the device session. Shared sample recipes have null owners and are never updated by users.
+- Keep AI calls server-side using the generated Gateway model contracts; validate completed structured output before saving recipes and never automatically replay inference failures.
+- Keep monochrome semantic colors and device theme rules in styles.css; use CDN asset pointers for food photography.
