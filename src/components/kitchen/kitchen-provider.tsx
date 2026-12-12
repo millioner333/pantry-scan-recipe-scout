@@ -10,18 +10,30 @@ import {
   Refrigerator,
   ArrowUpRight,
   LoaderCircle,
+  WifiOff,
 } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { getKitchen, kitchenAction } from "@/lib/kitchen.functions";
 import { localDay } from "@/lib/kitchen";
 type KitchenData = Awaited<ReturnType<typeof getKitchen>>;
 type Action = NonNullable<Parameters<typeof kitchenAction>[0]>["data"];
+const COPY_KEY = "fridgeai:kitchen-copy";
+type KitchenCopy = { day: string; data: KitchenData };
+function readCopy(): KitchenCopy | null {
+  try {
+    const raw = window.localStorage.getItem(COPY_KEY);
+    return raw ? (JSON.parse(raw) as KitchenCopy) : null;
+  } catch {
+    return null;
+  }
+}
 type KitchenContext = {
   data: KitchenData | undefined;
   day: string;
   setDay: (d: string) => void;
   act: (a: Action) => void;
   busy: boolean;
+  offline: boolean;
   loadMore: () => void;
   canLoadMore: boolean;
   loading: boolean;
@@ -36,7 +48,20 @@ export function useKitchen() {
 export function KitchenProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState("");
   const [limit, setLimit] = useState(50);
-  useEffect(() => setDay(localDay()), []);
+  const [copy, setCopy] = useState<KitchenCopy | null>(null);
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    setDay(localDay());
+    setCopy(readCopy());
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
   const fetchKitchen = useServerFn(getKitchen);
   const action = useServerFn(kitchenAction);
   const qc = useQueryClient();
@@ -46,6 +71,23 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
     enabled: !!day,
     retry: false,
   });
+  // Cloud stays the source of truth; the device keeps a read-only copy of the last answer.
+  useEffect(() => {
+    if (!query.data || !day) return;
+    const next = { day, data: query.data };
+    setCopy(next);
+    try {
+      window.localStorage.setItem(COPY_KEY, JSON.stringify(next));
+    } catch {
+      // Storage is full or blocked: offline simply shows less.
+    }
+  }, [query.data, day]);
+  const unreachable = !online || query.isError;
+  const saved =
+    !query.data && unreachable && copy
+      ? { ...copy.data, meals: copy.day === day ? copy.data.meals : [] }
+      : undefined;
+  const data = query.data ?? saved;
   const mutation = useMutation({
     mutationFn: (a: Action) => action({ data: a }),
     onSuccess: () => {
@@ -57,15 +99,22 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
-        data: query.data,
+        data,
         day,
         setDay,
-        act: (a) => mutation.mutate(a),
+        act: (a) => {
+          if (!online) {
+            toast.error("Нет сети. Изменения можно внести после подключения.");
+            return;
+          }
+          mutation.mutate(a);
+        },
         busy: mutation.isPending,
+        offline: !online,
         loadMore: () => setLimit((v) => Math.min(1000, v + 50)),
         canLoadMore: limit < 1000,
-        loading: query.isLoading || !day,
-        error: query.error?.message ?? null,
+        loading: !data && !unreachable,
+        error: saved ? null : (query.error?.message ?? null),
       }}
     >
       <div className="app-shell">
@@ -78,14 +127,26 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
           </Link>
           <span className="header-note">Меньше думать. Вкуснее жить.</span>
           <Link to="/profile" className="avatar" aria-label="Открыть профиль">
-            {query.data?.profile.name.slice(0, 1).toUpperCase() || <UserRound size={20} />}
+            {data?.profile.name.slice(0, 1).toUpperCase() || <UserRound size={20} />}
           </Link>
         </header>
         <main className="main-content">
-          {query.error && (
-            <div role="alert" className="error-banner">
-              {query.error.message} <button onClick={() => void query.refetch()}>Повторить</button>
+          {saved ? (
+            <div role="status" className="offline-banner" data-testid="offline-banner">
+              <WifiOff size={16} />
+              <span>Нет сети. Показана сохранённая копия — изменения недоступны.</span>
             </div>
+          ) : !online && !data ? (
+            <div role="alert" className="error-banner">
+              Нет подключения к интернету. Откройте приложение в сети хотя бы один раз.
+            </div>
+          ) : (
+            query.error && (
+              <div role="alert" className="error-banner">
+                {query.error.message}{" "}
+                <button onClick={() => void query.refetch()}>Повторить</button>
+              </div>
+            )
           )}
           {children}
         </main>
@@ -95,7 +156,8 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
           </span>
           <p>Хорошая еда начинается с того, что уже есть.</p>
           <span data-testid="storage-status">
-            {query.isSuccess ? "Личная кухня" : "Подключение…"} <ArrowUpRight size={14} />
+            {query.isSuccess ? "Личная кухня" : saved ? "Без сети" : "Подключение…"}{" "}
+            <ArrowUpRight size={14} />
           </span>
         </footer>
         <nav className="bottom-nav" aria-label="Основная навигация">

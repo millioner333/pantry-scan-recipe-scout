@@ -35,3 +35,7 @@ use the editor.
 - Keep app tables closed to direct anonymous/authenticated access; personal access goes through CSRF-protected server functions verifying the device session. Shared sample recipes have null owners and are never updated by users.
 - Keep AI calls server-side using the generated Gateway model contracts; validate completed structured output before saving recipes and never automatically replay inference failures.
 - Keep monochrome semantic colors and device theme rules in styles.css; use CDN asset pointers for food photography.
+
+- Keep phone install metadata in public/manifest.webmanifest plus head tags in __root.tsx and safe-area rules in styles.css.
+- Offline uses vite-plugin-pwa (generateSW, outDir dist/client) and registers only through src/lib/offline.ts, which refuses previews, dev and iframes, because a worker there serves stale pages.
+- Offline data is a read-only localStorage copy of the last getKitchen answer kept by KitchenProvider; writes always go to Cloud and are blocked offline, so Cloud stays the single source of truth.

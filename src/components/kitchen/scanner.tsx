@@ -29,7 +29,12 @@ export function Scanner({ compact = false }: { compact?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const mutation = useMutation({
-    mutationFn: () => generate({ data: { ingredients, ...(photo ? { image: photo } : {}) } }),
+    networkMode: "always",
+    mutationFn: () => {
+      if (!navigator.onLine)
+        throw new Error("Нет сети. Подбор рецептов работает только с интернетом.");
+      return generate({ data: { ingredients, ...(photo ? { image: photo } : {}) } });
+    },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["kitchen"] });
       setOpen(false);

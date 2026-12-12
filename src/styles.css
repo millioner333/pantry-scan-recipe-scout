@@ -1238,6 +1238,22 @@ textarea {
   margin-left: 7px;
   color: var(--foreground);
 }
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  padding: 13px 15px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+.offline-banner > svg {
+  flex-shrink: 0;
+}
 .recipe-illustration {
   display: flex;
   flex-direction: column;
@@ -1929,5 +1945,80 @@ textarea {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Phone app behaviour: safe areas, sticky header, no zoom on focus. */
+html {
+  text-size-adjust: 100%;
+}
+.bottom-nav,
+.brand,
+.avatar {
+  user-select: none;
+}
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell {
+    --gutter: 22px;
+    padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0
+      max(var(--gutter), env(safe-area-inset-left));
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: calc(64px + env(safe-area-inset-top));
+    margin: 0 calc(-1 * var(--gutter));
+    padding: env(safe-area-inset-top) var(--gutter) 0;
+    background: color-mix(in oklab, var(--background) 86%, transparent);
+    backdrop-filter: blur(18px);
+  }
+  .bottom-nav {
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .app-footer {
+    padding-bottom: calc(125px + env(safe-area-inset-bottom));
+  }
+  .nav-item {
+    min-height: 52px;
+  }
+  .icon-button,
+  .bookmark-button,
+  .modal-close {
+    position: relative;
+  }
+  .bookmark-button,
+  .modal-close {
+    position: absolute;
+  }
+  .icon-button::after,
+  .bookmark-button::after,
+  .modal-close::after,
+  .check-button::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  .check-button {
+    position: relative;
+  }
+  input:not([type="file"]):not([type="date"]),
+  select,
+  textarea,
+  .search-field > input:not([type]) {
+    font-size: 16px;
+  }
+  .modal-content {
+    max-height: calc(90dvh - env(safe-area-inset-top));
+  }
+}
+@media (max-width: 365px) {
+  .app-shell {
+    --gutter: 17px;
   }
 }

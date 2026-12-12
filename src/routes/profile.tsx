@@ -4,6 +4,7 @@ import {
   UserRound,
   ShieldCheck,
   MonitorSmartphone,
+  Smartphone,
   Bookmark,
   Flame,
   ArrowUpRight,
@@ -22,6 +23,28 @@ export const Route = createFileRoute("/profile")({
   }),
   component: ProfilePage,
 });
+function InstallCard() {
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInstalled(standalone);
+  }, []);
+  if (installed) return null;
+  return (
+    <section className="surface-card info-card" data-testid="install-card">
+      <Smartphone size={25} strokeWidth={1.4} />
+      <h3>Установите FridgeAI на телефон</h3>
+      <p>
+        iPhone: откройте в Safari, нажмите «Поделиться» и выберите «На экран „Домой“». Android: в
+        меню браузера выберите «Установить приложение». FridgeAI появится среди ваших приложений и
+        будет открываться на весь экран, а сохранённые рецепты и список покупок — и без сети.
+      </p>
+      <p>На iPhone установленное приложение начинает с новой кухни — отдельно от Safari.</p>
+    </section>
+  );
+}
 function ProfilePage() {
   const k = useKitchen();
   const [name, setName] = useState("");
@@ -115,6 +138,7 @@ function ProfilePage() {
                 <span>Блюд за выбранный день</span>
               </div>
             </div>
+            <InstallCard />
             <section className="surface-card info-card">
               <ShieldCheck size={25} strokeWidth={1.4} />
               <h3>Личное остаётся личным</h3>
